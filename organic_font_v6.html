@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Organic Font Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--bg2:#eeede8;--bg3:#e5e4df;
+  --fg:#1a1a18;--fg2:#555550;--fg3:#999990;
+  --acc:#1a7fd4;--acc2:#e040fb;
+  --bdr:rgba(0,0,0,.1);--bdr2:rgba(0,0,0,.18);
+  --rd:7px;--rd2:10px;--rd3:14px;
+}
+body{font-family:'SF Pro Text',system-ui,sans-serif;background:var(--bg);color:var(--fg);font-size:11px;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+
+/* ── TOP BAR ── */
+#topbar{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--bg2);border-bottom:.5px solid var(--bdr);flex-shrink:0;flex-wrap:wrap}
+.app-title{font-size:12px;font-weight:600;letter-spacing:-.3px;margin-right:4px;color:var(--fg)}
+.mode-grp{display:flex;gap:2px;background:var(--bg3);border-radius:8px;padding:2px}
+.mode-btn{padding:3px 10px;border-radius:6px;border:none;background:transparent;font-size:11px;cursor:pointer;color:var(--fg2);font-weight:500;transition:all .15s}
+.mode-btn.on{background:#fff;color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sep{width:.5px;height:18px;background:var(--bdr);flex-shrink:0}
+.tb-btn{display:flex;align-items:center;gap:3px;height:26px;padding:0 8px;border-radius:var(--rd);border:.5px solid transparent;background:transparent;color:var(--fg2);cursor:pointer;font-size:11px;white-space:nowrap;transition:all .12s}
+.tb-btn:hover{background:var(--bg3);color:var(--fg)}
+.tb-btn.on{background:var(--bg3);border-color:var(--bdr2);color:var(--fg);font-weight:500}
+.tool-icon{font-size:13px;line-height:1}
+.eye-prev{width:18px;height:18px;border-radius:4px;border:.5px solid var(--bdr2);display:inline-block;flex-shrink:0}
+#spacer{flex:1}
+
+/* ── MAIN LAYOUT ── */
+#main{display:flex;flex:1;overflow:hidden;gap:0}
+#sidebar{width:246px;flex-shrink:0;background:var(--bg2);border-right:.5px solid var(--bdr);overflow-y:auto;display:flex;flex-direction:column;gap:0}
+#canvas-wrap{flex:1;position:relative;overflow:hidden;background:var(--bg)}
+
+/* ── PANELS ── */
+.sec{border-bottom:.5px solid var(--bdr);padding:10px 12px}
+.sec-title{font-size:10px;font-weight:600;color:var(--fg3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.sec-title svg{opacity:.5}
+.row{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.row:last-child{margin-bottom:0}
+.lbl{font-size:10px;color:var(--fg3);white-space:nowrap;min-width:24px}
+.val{font-size:10px;font-weight:600;min-width:20px;text-align:right;color:var(--fg2)}
+select,input[type=text]{height:24px;padding:0 6px;font-size:11px;border:.5px solid var(--bdr2);border-radius:var(--rd);background:#fff;color:var(--fg);outline:none;width:100%}
+select:focus,input[type=text]:focus{border-color:var(--acc)}
+input[type=range]{cursor:pointer;accent-color:var(--acc);flex:1;height:14px}
+input[type=color]{width:26px;height:24px;padding:1px 2px;border:.5px solid var(--bdr2);border-radius:5px;cursor:pointer;background:none;flex-shrink:0}
+.s-btn{height:22px;padding:0 8px;border-radius:6px;border:.5px solid var(--bdr2);background:#fff;color:var(--fg2);cursor:pointer;font-size:10px;white-space:nowrap;flex-shrink:0}
+.s-btn:hover{background:var(--bg3)}
+.s-btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.color-row{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.sub-lbl{font-size:9px;color:var(--fg3);margin-top:4px;margin-bottom:2px}
+
+/* ── CANVAS ── */
+#main-canvas{display:block;cursor:crosshair}
+#sel-overlay{position:absolute;top:0;left:0;pointer-events:none;z-index:2}
+#gif-overlay{position:absolute;bottom:10px;right:10px;z-index:5;background:rgba(255,0,80,.9);color:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;display:none;animation:recpulse .8s infinite}
+@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── COLOR PALETTE PICKER ── */
+#img-palette{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.pal-swatch{width:22px;height:22px;border-radius:4px;cursor:pointer;border:2px solid transparent;flex-shrink:0;transition:transform .1s}
+.pal-swatch:hover{transform:scale(1.15)}
+.pal-swatch.active{border-color:var(--fg)}
+.pal-slot{width:22px;height:22px;border-radius:4px;border:.5px dashed var(--bdr2);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--fg3);cursor:pointer}
+
+/* ── MODAL ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:20;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:var(--rd3);padding:18px;min-width:260px;border:.5px solid var(--bdr2)}
+.modal-title{font-size:13px;font-weight:600;margin-bottom:12px}
+.modal-row{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.modal-row:last-child{margin-bottom:0}
+
+/* ── SCROLLBAR ── */
+#sidebar::-webkit-scrollbar{width:4px}
+#sidebar::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+/* ── GIF progress ── */
+#gif-progress{display:none;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:5px 14px;border-radius:20px;font-size:11px;z-index:6}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <span class="app-title">✦ Organic Studio</span>
+  <div class="mode-grp">
+    <button class="mode-btn on" id="btn-text" onclick="setMode('text')">文字</button>
+    <button class="mode-btn" id="btn-draw" onclick="setMode('draw')">繪圖</button>
+    <button class="mode-btn" id="btn-img" onclick="setMode('img')">圖像</button>
+  </div>
+  <div class="sep"></div>
+  <button class="tb-btn on" id="tool-brush" onclick="setTool('brush')"><span class="tool-icon">◉</span>筆刷</button>
+  <button class="tb-btn" id="tool-eraser" onclick="setTool('eraser')"><span class="tool-icon">◌</span>擦除</button>
+  <button class="tb-btn" id="tool-select" onclick="setTool('select')"><span class="tool-icon">⬚</span>框選</button>
+  <button class="tb-btn" id="tool-interact" onclick="setTool('interact')"><span class="tool-icon">✦</span>互動</button>
+  <button class="tb-btn" id="tool-eye" onclick="setTool('eyedrop')"><span class="tool-icon">◈</span>吸色</button>
+  <div class="eye-prev" id="eye-prev" style="background:#1a7fd4"></div>
+  <div class="sep"></div>
+  <button class="tb-btn" onclick="undo()">↩ 復原</button>
+  <button class="tb-btn" onclick="redo()">↪ 重做</button>
+  <button class="tb-btn" onclick="clearAll()">✕ 清除</button>
+  <div id="spacer"></div>
+  <button class="tb-btn" onclick="toggleGIF()" id="gif-btn">⏺ GIF</button>
+  <button class="tb-btn on" onclick="showSaveModal()" style="background:var(--acc);color:#fff;border-color:var(--acc)">↓ 存檔</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+
+    <!-- TEXT SECTION -->
+    <div class="sec" id="sec-text">
+      <div class="sec-title">⌨ 文字設定</div>
+      <div class="row"><input type="text" id="txt" value="HELLO" placeholder="輸入文字…" style="flex:1"/></div>
+      <div class="row">
+        <select id="tdir" style="flex:1"><option value="h">橫排</option><option value="v">直排</option></select>
+        <select id="tcase" style="flex:1"><option value="upper">大寫</option><option value="lower">小寫</option><option value="mixed">原始</option></select>
+      </div>
+      <div class="row">
+        <select id="tden" style="flex:1">
+          <option value="gradient">左疏右密</option><option value="center">中心密集</option>
+          <option value="edge">邊緣密集</option><option value="random">隨機有機</option>
+        </select>
+        <select id="tanim" style="flex:1">
+          <option value="breathe">呼吸</option><option value="wave">波浪</option>
+          <option value="pulse">脈衝</option><option value="drift">漂流</option>
+        </select>
+      </div>
+      <div class="row">
+        <select id="gfsel" style="flex:1"></select>
+      </div>
+      <div class="row">
+        <input type="text" id="gfinp" placeholder="Google 字體名稱…" style="flex:1"/>
+        <button class="s-btn" onclick="loadGF()">載入</button>
+      </div>
+      <div id="gfbadges" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px"></div>
+      <div class="row" style="margin-top:5px">
+        <span class="lbl">大小</span>
+        <input type="range" id="ptsz" min="3" max="20" value="10" step="1"/>
+        <span class="val" id="ptsz-v">10</span>
+      </div>
+      <div class="row">
+        <span class="lbl">密度</span>
+        <input type="range" id="ptden" min="50" max="1200" value="400" step="10"/>
+        <span class="val" id="ptden-v">400</span>
+      </div>
+      <div class="row">
+        <span class="lbl">字距</span>
+        <input type="range" id="ptspace" min="-20" max="60" value="0" step="1"/>
+        <span class="val" id="ptspace-v">0</span>
+      </div>
+    </div>
+
+    <!-- SHAPE SECTION -->
+    <div class="sec" id="sec-shape">
+      <div class="sec-title">◈ 幾何形狀</div>
+      <div class="sub-lbl">啟用形狀（點擊切換）</div>
+      <div id="shape-toggles" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px"></div>
+    </div>
+
+    <!-- DRAW SECTION -->
+    <div class="sec" id="sec-draw">
+      <div class="sec-title">◉ 繪圖筆刷</div>
+      <div class="row">
+        <span class="lbl">半徑</span>
+        <input type="range" id="brsz" min="4" max="100" value="24" step="1"/>
+        <span class="val" id="brsz-v">24</span>
+      </div>
+      <div class="row">
+        <span class="lbl">落點</span>
+        <input type="range" id="brdn" min="1" max="50" value="12" step="1"/>
+        <span class="val" id="brdn-v">12</span>
+      </div>
+      <div class="row">
+        <span class="lbl">粒徑</span>
+        <input type="range" id="drpsz" min="2" max="22" value="7" step="1"/>
+        <span class="val" id="drpsz-v">7</span>
+      </div>
+      <div class="row">
+        <span class="lbl">橡皮</span>
+        <input type="range" id="erasersz" min="5" max="140" value="30" step="1"/>
+        <span class="val" id="erasersz-v">30</span>
+      </div>
+    </div>
+
+    <!-- IMAGE SECTION -->
+    <div class="sec" id="sec-img">
+      <div class="sec-title">🖼 圖像模式</div>
+      <div class="row">
+        <button class="s-btn" onclick="document.getElementById('img-upload').click()" style="flex:1">匯入圖片</button>
+        <input type="file" id="img-upload" accept="image/*" style="display:none" onchange="loadImage(event)"/>
+        <select id="img-style" style="flex:1">
+          <option value="density">密度映射</option>
+          <option value="edge">邊緣偵測</option>
+          <option value="full">全域粒子</option>
+        </select>
+      </div>
+      <div class="row">
+        <span class="lbl">粒子數</span>
+        <input type="range" id="img-count" min="200" max="4000" value="1200" step="50"/>
+        <span class="val" id="img-count-v">1200</span>
+      </div>
+      <div class="row">
+        <span class="lbl">粒徑</span>
+        <input type="range" id="img-sz" min="1" max="16" value="5" step="1"/>
+        <span class="val" id="img-sz-v">5</span>
+      </div>
+      <div class="row">
+        <button class="s-btn on" id="img-color-src" onclick="toggleImgColorSrc()" style="flex:1">使用圖片原色</button>
+      </div>
+    </div>
+
+    <!-- COLOR PALETTE FROM IMAGE -->
+    <div class="sec" id="sec-palette">
+      <div class="sec-title">🎨 圖片取色盤</div>
+      <div class="row">
+        <button class="s-btn" onclick="document.getElementById('pal-upload').click()" style="flex:1">載入圖片取色</button>
+        <input type="file" id="pal-upload" accept="image/*" style="display:none" onchange="extractPalette(event)"/>
+      </div>
+      <div id="img-palette"></div>
+      <div class="sub-lbl" style="margin-top:6px">選取顏色套用至配色（點擊色塊選取）</div>
+      <div id="sel-palette-slots" style="display:flex;gap:3px;margin-top:4px"></div>
+    </div>
+
+    <!-- COLOR SECTION -->
+    <div class="sec" id="sec-color">
+      <div class="sec-title">⬤ 顏色 &amp; 配色</div>
+      <div class="row">
+        <select id="cmode" style="flex:1">
+          <option value="solid">單色</option><option value="multi">多色索引</option>
+          <option value="h-grad">水平漸層</option><option value="v-grad">垂直漸層</option>
+          <option value="radial">放射漸層</option><option value="diagonal">對角漸層</option>
+          <option value="wave">波浪流動</option><option value="rainbow">彩虹</option>
+          <option value="thermal">熱力圖</option>
+        </select>
+      </div>
+      <div class="row color-row" style="margin-top:4px">
+        <input type="color" id="c0" value="#1a7fd4"/>
+        <input type="color" id="c1" value="#e040fb"/>
+        <input type="color" id="c2" value="#ff6b35"/>
+        <input type="color" id="c3" value="#00e5ff"/>
+        <input type="color" id="c4" value="#76ff03"/>
+      </div>
+      <div class="sub-lbl">色相 / 飽和 / 明度</div>
+      <div class="row">
+        <input type="range" id="hue" min="-180" max="180" value="0" step="1"/>
+        <span class="val" id="hue-v">0</span>
+      </div>
+      <div class="row">
+        <input type="range" id="sat" min="-100" max="100" value="0" step="1"/>
+        <span class="val" id="sat-v">0</span>
+      </div>
+      <div class="row">
+        <input type="range" id="bri" min="-100" max="100" value="0" step="1"/>
+        <span class="val" id="bri-v">0</span>
+      </div>
+      <div class="sub-lbl">中鍵點擊區域填色</div>
+      <div class="row">
+        <select id="mid-click-mode" style="flex:1">
+          <option value="random">隨機顏色</option>
+          <option value="custom">指定顏色</option>
+        </select>
+        <input type="color" id="mid-click-color" value="#ff6b35"/>
+      </div>
+    </div>
+
+    <!-- FX SECTION -->
+    <div class="sec" id="sec-fx">
+      <div class="sec-title">✦ 特效</div>
+      <div class="row">
+        <select id="fxsel" style="flex:1">
+          <option value="none">無特效</option><option value="glow">霓虹光暈</option>
+          <option value="blur">模糊</option><option value="shadow">投影</option><option value="outline">描邊</option>
+        </select>
+        <input type="color" id="fxcol" value="#ffffff"/>
+      </div>
+      <div class="row">
+        <span class="lbl">強度</span>
+        <input type="range" id="fxamt" min="0" max="100" value="60" step="1"/>
+        <span class="val" id="fxamt-v">60</span>
+      </div>
+    </div>
+
+    <!-- CANVAS SIZE -->
+    <div class="sec">
+      <div class="sec-title">⬜ 畫布</div>
+      <div class="row">
+        <select id="canvas-ratio" style="flex:1" onchange="applyCanvasRatio()">
+          <option value="16:9">16:9 橫式</option>
+          <option value="9:16">9:16 直式</option>
+          <option value="1:1">1:1 方形</option>
+          <option value="4:3">4:3</option>
+          <option value="3:4">3:4 直式</option>
+        </select>
+      </div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+  <!-- CANVAS AREA -->
+  <div id="canvas-wrap">
+    <canvas id="main-canvas"></canvas>
+    <canvas id="sel-overlay"></canvas>
+    <div id="gif-overlay">● REC</div>
+    <div id="gif-progress"></div>
+
+    <!-- SEL CONTROLS (floating) -->
+    <div id="sel-ctrl" style="display:none;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:none;gap:4px;align-items:center;background:rgba(255,255,255,.92);border:.5px solid var(--bdr2);border-radius:10px;padding:5px 10px;backdrop-filter:blur(8px);z-index:4">
+      <span style="font-size:10px;color:var(--fg3)">框選</span>
+      <button class="s-btn" onclick="scaleSelection(1.15)">放大</button>
+      <button class="s-btn" onclick="scaleSelection(.87)">縮小</button>
+      <button class="s-btn" onclick="rotateSelection(-15)">↺ 左轉</button>
+      <button class="s-btn" onclick="rotateSelection(15)">↻ 右轉</button>
+      <button class="s-btn" onclick="deleteSelected()">✕ 刪除</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-bg" id="save-modal">
+  <div class="modal">
+    <div class="modal-title">存檔設定</div>
+    <div class="modal-row">
+      <span class="lbl">格式</span>
+      <button class="s-btn on" id="fmt-png" onclick="setFmt('png')">PNG</button>
+      <button class="s-btn" id="fmt-svg" onclick="setFmt('svg')">SVG</button>
+    </div>
+    <div class="modal-row">
+      <span class="lbl">背景</span>
+      <button class="s-btn on" id="bg-white" onclick="setBg('white')">白色</button>
+      <button class="s-btn" id="bg-trans" onclick="setBg('transparent')">透明</button>
+    </div>
+    <div class="modal-row">
+      <span class="lbl">DPI</span>
+      <select id="dpi-sel" style="flex:1"><option value="72">72</option><option value="150">150</option><option value="300" selected>300</option></select>
+    </div>
+    <div class="modal-row" style="justify-content:flex-end;gap:6px">
+      <button class="s-btn" onclick="closeSaveModal()">取消</button>
+      <button class="s-btn on" onclick="doSave()" style="background:var(--acc);color:#fff;border-color:var(--acc)">下載</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let particles=[],myp5,fr=0;
+let appMode='text',tool='brush';
+let totalBW=1,totalBH=1;
+let isDown=false;
+let mCX=0,mCY=0;
+let loadedGFonts=[];
+let fontCache={};
+let history=[],histIdx=-1;
+let selBox={active:false,sx:0,sy:0,ex:0,ey:0};
+let selParticles=[];
+let selDrag={active:false,ox:0,oy:0};
+let selResize={active:false,handle:'',origBox:null,origParticles:null};
+let saveFmt='png',saveBg='white';
+let eyeColor=[26,127,212];
+let imgColorSrc=true;
+let loadedImg=null;
+let extractedPalette=[];
+let selectedPalColors=[];
+let gifFrames=[];
+let isRecording=false;
+let gifInterval=null;
+let canvasRatio='16:9';
+
+// ── ALL SHAPE TYPES ──
+const ALL_SHAPES=[
+  {id:'circle_solid',   label:'●'},
+  {id:'circle_hollow',  label:'○'},
+  {id:'square_solid',   label:'■'},
+  {id:'square_hollow',  label:'□'},
+  {id:'diamond',        label:'◆'},
+  {id:'ring_sq',        label:'◎'},
+  {id:'sq_circle_hole', label:'▣'},
+  {id:'big_block',      label:'▪'},
+  {id:'big_circle',     label:'⬤'},
+  {id:'dot_sm',         label:'·'},
+  {id:'cross',          label:'✚'},
+  {id:'rect_wide',      label:'▬'},
+  {id:'rect_tall',      label:'▮'},
+  {id:'heart',          label:'♥'},
+  {id:'star',           label:'★'},
+];
+let enabledShapes=new Set(ALL_SHAPES.map(s=>s.id));
+
+// ── SYS FONTS ──
+const SYS=['Arial','Helvetica','Georgia','Times New Roman','Courier New','Verdana','Impact','Tahoma','Garamond','Palatino Linotype'];
+
+// ═══════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════
+function h2rgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function rgb2h(r,g,b){return'#'+[r,g,b].map(v=>('0'+Math.max(0,Math.min(255,Math.round(v))).toString(16)).slice(-2)).join('');}
+function hsl2rgb(h,s,l){let r,g,b;if(s===0){r=g=b=l;}else{const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;r=hq(p,q,h+1/3);g=hq(p,q,h);b=hq(p,q,h-1/3);}return[r*255,g*255,b*255];}
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h,s,l=(mx+mn)/2;if(mx===mn){h=s=0;}else{const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);switch(mx){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;case b:h=(r-g)/d+4;break;}h/=6;}return[h,s,l];}
+function hq(p,q,t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<.5)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;}
+function lp(a,b,t){return a+(b-a)*t;}
+function rnd(){return Math.random();}
+
+function applyHSB(r,g,b){
+  const hs=parseInt(document.getElementById('hue').value)/360;
+  const ss=parseInt(document.getElementById('sat').value)/100;
+  const bs=parseInt(document.getElementById('bri').value)/100;
+  if(hs===0&&ss===0&&bs===0)return[r,g,b];
+  let [h,s,l]=rgb2hsl(r,g,b);
+  h=(h+hs+1)%1; s=Math.max(0,Math.min(1,s+ss)); l=Math.max(0,Math.min(1,l+bs*.5));
+  const res=hsl2rgb(h,s,l);
+  return[Math.round(res[0]),Math.round(res[1]),Math.round(res[2])];
+}
+
+function lerpColors(stops,t){
+  t=Math.max(0,Math.min(1,t));
+  const seg=1/(stops.length-1);
+  const i=Math.min(Math.floor(t/seg),stops.length-2);
+  const lt=(t-i*seg)/seg;
+  const a=stops[i],b=stops[i+1];
+  return[Math.round(a[0]+(b[0]-a[0])*lt),Math.round(a[1]+(b[1]-a[1])*lt),Math.round(a[2]+(b[2]-a[2])*lt)];
+}
+
+function getStops(){
+  return['c0','c1','c2','c3','c4'].map(id=>h2rgb(document.getElementById(id).value));
+}
+
+function getPC(rx,ry,idx,total){
+  const m=document.getElementById('cmode').value;
+  const stops=getStops();
+  let rgb;
+  if(m==='solid'){rgb=stops[0];}
+  else if(m==='multi'){rgb=lerpColors(stops,idx/Math.max(total-1,1));}
+  else if(m==='h-grad'){rgb=lerpColors(stops,rx/Math.max(totalBW,1));}
+  else if(m==='v-grad'){rgb=lerpColors(stops,ry/Math.max(totalBH,1));}
+  else if(m==='radial'){const cx=totalBW/2,cy=totalBH/2;rgb=lerpColors(stops,Math.min(1,Math.sqrt((rx-cx)**2+(ry-cy)**2)/Math.max(cx,cy,1)));}
+  else if(m==='diagonal'){rgb=lerpColors(stops,Math.min(1,(rx/Math.max(totalBW,1)+ry/Math.max(totalBH,1))/2));}
+  else if(m==='wave'){const t=.5+.5*Math.sin(rx/Math.max(totalBW,1)*Math.PI*4+fr*.025+ry/Math.max(totalBH,1)*Math.PI*2);rgb=lerpColors(stops,Math.max(0,Math.min(1,t)));}
+  else if(m==='rainbow'){const hue=((rx/Math.max(totalBW,1)*360+fr*1.5)%360)/360;const r=hsl2rgb(hue,.9,.58);rgb=[Math.round(r[0]),Math.round(r[1]),Math.round(r[2])];}
+  else if(m==='thermal'){const nt=rx/Math.max(totalBW,1);const ts=[[0,0,80],[0,0,255],[0,200,255],[0,255,0],[255,255,0],[255,100,0],[255,0,0],[160,0,0]];const si=Math.min(Math.floor(nt*(ts.length-1)),ts.length-2);const sl=nt*(ts.length-1)-si;const A=ts[si],B=ts[si+1];rgb=[Math.round(A[0]+(B[0]-A[0])*sl),Math.round(A[1]+(B[1]-A[1])*sl),Math.round(A[2]+(B[2]-A[2])*sl)];}
+  else rgb=stops[0];
+  return applyHSB(rgb[0],rgb[1],rgb[2]);
+}
+
+function getFontName(){const v=document.getElementById('gfsel').value;if(!v)return'Arial';if(v.startsWith('sys:'))return v.slice(4);if(v.startsWith('gf:'))return v.slice(3);return'Arial';}
+
+function getCaseText(){
+  const t=document.getElementById('txt').value||' ';
+  const c=document.getElementById('tcase').value;
+  if(c==='upper')return t.toUpperCase();
+  if(c==='lower')return t.toLowerCase();
+  return t;
+}
+
+function getEnabledShapes(){
+  const arr=Array.from(enabledShapes);
+  return arr.length?arr:['circle_solid'];
+}
+
+// ═══════════════════════════════════════════════════════
+//  BUILD SHAPE TOGGLES
+// ═══════════════════════════════════════════════════════
+function buildShapeToggles(){
+  const c=document.getElementById('shape-toggles');
+  c.innerHTML='';
+  ALL_SHAPES.forEach(sh=>{
+    const b=document.createElement('button');
+    b.className='s-btn'+(enabledShapes.has(sh.id)?' on':'');
+    b.title=sh.id;
+    b.textContent=sh.label;
+    b.style.cssText='width:26px;padding:0;font-size:14px;line-height:1;text-align:center';
+    b.onclick=()=>{
+      if(enabledShapes.has(sh.id)){if(enabledShapes.size>1)enabledShapes.delete(sh.id);}
+      else enabledShapes.add(sh.id);
+      b.className='s-btn'+(enabledShapes.has(sh.id)?' on':'');
+    };
+    c.appendChild(b);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  FONT SAMPLING
+// ═══════════════════════════════════════════════════════
+function sampleFont(p,text,fontName,count){
+  const key=fontName+'|'+text+'|'+count+'|'+document.getElementById('ptspace').value;
+  if(fontCache[key])return fontCache[key];
+  const W=p.width,H=p.height;
+  const dir=document.getElementById('tdir').value;
+  const spacing=parseInt(document.getElementById('ptspace').value);
+  const og=p.createGraphics(W,H);
+  og.pixelDensity(1);og.background(0);og.fill(255);og.noStroke();
+  og.textFont(fontName||'Arial');
+  og.textAlign(og.CENTER,og.CENTER);
+
+  if(dir==='v'){
+    const chars=text.split('').slice(0,8);
+    const fsBase=Math.min(W*.7, H/Math.max(chars.length,.5)*.72);
+    og.textSize(fsBase);
+    const ch=og.textAscent()+og.textDescent();
+    const totalH=(ch+spacing)*chars.length;
+    const startY=(H-totalH)/2+ch/2;
+    chars.forEach((c2,i)=>og.text(c2,W/2,startY+i*(ch+spacing)));
+  }else{
+    const fs=Math.min(H*.78,W/Math.max(text.length,.5)*.82+spacing*.5);
+    og.textSize(fs);
+    og.text(text,W/2,H/2);
+  }
+  og.loadPixels();
+  const pts=[];
+  const step=Math.max(2,Math.floor(Math.sqrt((W*H)/count/3)));
+  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+    const i=(y*W+x)*4;
+    if(og.pixels[i]>55)pts.push({tx:x+rnd()*step*.5-step*.25,ty:y+rnd()*step*.5-step*.25});
+  }
+  og.remove();
+  fontCache[key]=pts;
+  return pts;
+}
+
+// ═══════════════════════════════════════════════════════
+//  BUILD TEXT
+// ═══════════════════════════════════════════════════════
+function buildText(p){
+  const txt=getCaseText().slice(0,document.getElementById('tdir').value==='v'?8:12);
+  const count=parseInt(document.getElementById('ptden').value);
+  const fn=getFontName();
+  const pts=sampleFont(p,txt,fn,count);
+  totalBW=p.width;totalBH=p.height;
+  particles=[];
+  const step=Math.max(1,Math.floor(pts.length/count));
+  const shapes=getEnabledShapes();
+  const sz=parseInt(document.getElementById('ptsz').value);
+  for(let i=0;i<pts.length;i+=step){
+    const pt=pts[i],r=rnd();
+    const type=shapes[Math.floor(r*shapes.length)];
+    particles.push(makeParticle(p,pt.tx,pt.ty,type,sz,r));
+  }
+  pushHistory();fr=0;
+}
+
+function makeParticle(p,tx,ty,type,sz,r){
+  r=r||rnd();
+  return{x:rnd()*p.width,y:rnd()*p.height,tx,ty,ox:tx,oy:ty,type,
+    size:2,tsize:sz*(.6+r*.9),alpha:0,talpha:180+Math.round(r*75),
+    speed:.035+rnd()*.05,phaseOff:rnd()*Math.PI*2,relX:tx,relY:ty,
+    vx:0,vy:0,selected:false,colorOverride:null};
+}
+
+// ═══════════════════════════════════════════════════════
+//  IMAGE MODE
+// ═══════════════════════════════════════════════════════
+function loadImage(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{loadedImg=img;buildImageParticles(myp5);};
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+  setMode('img');
+}
+
+function buildImageParticles(p){
+  if(!loadedImg)return;
+  const W=p.width,H=p.height;
+  const count=parseInt(document.getElementById('img-count').value);
+  const iStyle=document.getElementById('img-style').value;
+  const sz=parseInt(document.getElementById('img-sz').value);
+
+  const offC=document.createElement('canvas');
+  offC.width=W;offC.height=H;
+  const ctx=offC.getContext('2d');
+  ctx.drawImage(loadedImg,0,0,W,H);
+  const imgData=ctx.getImageData(0,0,W,H);
+  const d=imgData.data;
+
+  const pixelLuma=(x,y)=>{
+    const i=(y*W+x)*4;
+    return(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;
+  };
+  const pixelEdge=(x,y)=>{
+    if(x<1||y<1||x>=W-1||y>=H-1)return 0;
+    const gx=(-pixelLuma(x-1,y-1)-2*pixelLuma(x-1,y)-pixelLuma(x-1,y+1))+(pixelLuma(x+1,y-1)+2*pixelLuma(x+1,y)+pixelLuma(x+1,y+1));
+    const gy=(-pixelLuma(x-1,y-1)-2*pixelLuma(x,y-1)-pixelLuma(x+1,y-1))+(pixelLuma(x-1,y+1)+2*pixelLuma(x,y+1)+pixelLuma(x+1,y+1));
+    return Math.min(1,Math.sqrt(gx*gx+gy*gy));
+  };
+  const getColor=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]];};
+
+  const pts=[];
+  const step=Math.max(2,Math.floor(Math.sqrt((W*H)/count/3)));
+
+  for(let y=0;y<H;y+=step){
+    for(let x=0;x<W;x+=step){
+      const luma=pixelLuma(x,y);
+      const edge=pixelEdge(x,y);
+      let include=false;
+      if(iStyle==='density')include=rnd()<luma*.9+.05;
+      else if(iStyle==='edge')include=rnd()<edge*3;
+      else include=rnd()<.7;
+      if(include){
+        const [r,g,b]=getColor(x,y);
+        const jx=x+rnd()*step*.5-step*.25;
+        const jy=y+rnd()*step*.5-step*.25;
+        pts.push({tx:jx,ty:jy,r,g,b,luma});
+      }
+    }
+  }
+
+  particles=[];
+  totalBW=W;totalBH=H;
+  const shapes=getEnabledShapes();
+  pts.forEach(pt=>{
+    const r2=rnd();
+    const type=shapes[Math.floor(r2*shapes.length)];
+    const p2=makeParticle(p,pt.tx,pt.ty,type,sz,r2);
+    if(imgColorSrc)p2.colorOverride=[pt.r,pt.g,pt.b];
+    particles.push(p2);
+  });
+  pushHistory();fr=0;
+}
+
+function toggleImgColorSrc(){
+  imgColorSrc=!imgColorSrc;
+  const btn=document.getElementById('img-color-src');
+  btn.textContent=imgColorSrc?'使用圖片原色':'使用配色系統';
+  btn.className='s-btn'+(imgColorSrc?' on':'');
+}
+
+// ═══════════════════════════════════════════════════════
+//  PALETTE EXTRACTION
+// ═══════════════════════════════════════════════════════
+function extractPalette(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const W=80,H=80;
+      const c=document.createElement('canvas');c.width=W;c.height=H;
+      const ctx=c.getContext('2d');ctx.drawImage(img,0,0,W,H);
+      const data=ctx.getImageData(0,0,W,H).data;
+      const colors=[];
+      for(let i=0;i<data.length;i+=4){
+        if(data[i+3]<100)continue;
+        colors.push([data[i],data[i+1],data[i+2]]);
+      }
+      extractedPalette=kMeansColors(colors,10);
+      renderPalette();
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function kMeansColors(colors,k){
+  if(colors.length===0)return[];
+  // Simple k-means
+  let centers=[];
+  const step=Math.floor(colors.length/k);
+  for(let i=0;i<k;i++)centers.push([...colors[i*step]]);
+  for(let iter=0;iter<12;iter++){
+    const clusters=Array.from({length:k},()=>[]);
+    colors.forEach(c=>{
+      let best=0,bestD=Infinity;
+      centers.forEach((cn,i)=>{const d=(c[0]-cn[0])**2+(c[1]-cn[1])**2+(c[2]-cn[2])**2;if(d<bestD){bestD=d;best=i;}});
+      clusters[best].push(c);
+    });
+    centers=clusters.map(cl=>{
+      if(!cl.length)return[128,128,128];
+      return[Math.round(cl.reduce((s,c)=>s+c[0],0)/cl.length),Math.round(cl.reduce((s,c)=>s+c[1],0)/cl.length),Math.round(cl.reduce((s,c)=>s+c[2],0)/cl.length)];
+    });
+  }
+  return centers;
+}
+
+function renderPalette(){
+  const cont=document.getElementById('img-palette');
+  cont.innerHTML='';
+  extractedPalette.forEach((col,i)=>{
+    const sw=document.createElement('div');
+    sw.className='pal-swatch';
+    sw.style.background=rgb2h(col[0],col[1],col[2]);
+    sw.title=rgb2h(col[0],col[1],col[2]);
+    sw.onclick=()=>selectPaletteColor(col,sw);
+    cont.appendChild(sw);
+  });
+  renderPaletteSlots();
+}
+
+function renderPaletteSlots(){
+  const cont=document.getElementById('sel-palette-slots');
+  cont.innerHTML='';
+  for(let i=0;i<5;i++){
+    const slot=document.createElement('div');
+    if(selectedPalColors[i]){
+      slot.className='pal-swatch';
+      slot.style.background=rgb2h(selectedPalColors[i][0],selectedPalColors[i][1],selectedPalColors[i][2]);
+      slot.title='點擊移除';
+      slot.onclick=()=>{selectedPalColors.splice(i,1);renderPaletteSlots();};
+    }else{
+      slot.className='pal-slot';slot.textContent='+';
+    }
+    cont.appendChild(slot);
+    if(i===4)break;
+  }
+}
+
+function selectPaletteColor(col,sw){
+  if(selectedPalColors.length>=5){
+    selectedPalColors.shift();
+  }
+  selectedPalColors.push(col);
+  // apply to color inputs
+  selectedPalColors.forEach((c,i)=>{
+    const el=document.getElementById('c'+i);
+    if(el)el.value=rgb2h(c[0],c[1],c[2]);
+  });
+  document.getElementById('cmode').value='multi';
+  renderPaletteSlots();
+}
+
+// ═══════════════════════════════════════════════════════
+//  BRUSH & ERASE
+// ═══════════════════════════════════════════════════════
+function addBrushParticles(p,cx,cy){
+  const br=parseInt(document.getElementById('brsz').value);
+  const bd=parseInt(document.getElementById('brdn').value);
+  const dps=parseInt(document.getElementById('drpsz').value);
+  const shapes=getEnabledShapes();
+  for(let i=0;i<bd;i++){
+    const a=rnd()*Math.PI*2,r=Math.pow(rnd(),.5)*br;
+    const tx=cx+Math.cos(a)*r,ty=cy+Math.sin(a)*r;
+    if(tx<1||ty<1||tx>p.width-1||ty>p.height-1)continue;
+    const r2=rnd();
+    const type=shapes[Math.floor(r2*shapes.length)];
+    particles.push(makeParticle(p,tx,ty,type,dps,r2));
+  }
+}
+
+function eraseAt(cx,cy){
+  const er=parseInt(document.getElementById('erasersz').value);
+  const er2=er*er;
+  particles=particles.filter(s=>{const dx=s.x-cx,dy=s.y-cy;return dx*dx+dy*dy>er2;});
+}
+
+function clearAll(){pushHistory();particles=[];fontCache={};fr=0;selBox.active=false;selParticles=[];updateSelOverlay();hideSelCtrl();}
+
+// ═══════════════════════════════════════════════════════
+//  HISTORY
+// ═══════════════════════════════════════════════════════
+function pushHistory(){
+  history=history.slice(0,histIdx+1);
+  history.push(JSON.stringify(particles.map(p=>({tx:p.tx,ty:p.ty,ox:p.ox,oy:p.oy,type:p.type,tsize:p.tsize,talpha:p.talpha,colorOverride:p.colorOverride}))));
+  if(history.length>40)history.shift();
+  histIdx=history.length-1;
+}
+function undo(){if(histIdx<=0)return;histIdx--;restoreHistory();}
+function redo(){if(histIdx>=history.length-1)return;histIdx++;restoreHistory();}
+function restoreHistory(){
+  if(!history[histIdx])return;
+  const snap=JSON.parse(history[histIdx]);
+  if(snap.length!==particles.length){
+    particles=snap.map(s=>({...s,x:s.tx,y:s.ty,size:s.tsize*.5,alpha:0,speed:.04+rnd()*.04,phaseOff:rnd()*Math.PI*2,relX:s.tx,relY:s.ty,vx:0,vy:0,selected:false}));
+    totalBW=myp5.width;totalBH=myp5.height;
+  }else snap.forEach((s,i)=>{particles[i].tx=s.tx;particles[i].ty=s.ty;particles[i].ox=s.ox;particles[i].oy=s.oy;particles[i].colorOverride=s.colorOverride;});
+}
+
+// ═══════════════════════════════════════════════════════
+//  SELECTION
+// ═══════════════════════════════════════════════════════
+function getCP(e,p){const r=p.canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*(p.width/r.width),y:(e.clientY-r.top)*(p.height/r.height)};}
+
+function updateSelOverlay(){
+  const ov=document.getElementById('sel-overlay');
+  const mc=myp5?myp5.canvas:document.getElementById('main-canvas');
+  ov.width=mc.width;ov.height=mc.height;
+  ov.style.width=mc.offsetWidth+'px';ov.style.height=mc.offsetHeight+'px';
+  const ctx=ov.getContext('2d');
+  ctx.clearRect(0,0,ov.width,ov.height);
+  if(!selBox.active)return;
+  const x=Math.min(selBox.sx,selBox.ex),y=Math.min(selBox.sy,selBox.ey);
+  const w=Math.abs(selBox.ex-selBox.sx),h=Math.abs(selBox.ey-selBox.sy);
+  if(w<2&&h<2)return;
+  ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(26,127,212,.85)';ctx.lineWidth=1.5;
+  ctx.strokeRect(x,y,w,h);ctx.fillStyle='rgba(26,127,212,.07)';ctx.fillRect(x,y,w,h);
+  // corner handles
+  const hs=6;
+  ctx.setLineDash([]);ctx.fillStyle='rgba(26,127,212,.9)';
+  [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([hx,hy])=>{
+    ctx.fillRect(hx-hs/2,hy-hs/2,hs,hs);
+  });
+}
+
+function getSelBounds(){
+  const sp=particles.filter(p=>p.selected);if(!sp.length)return null;
+  const xs=sp.map(p=>p.tx),ys=sp.map(p=>p.ty);
+  return{minX:Math.min(...xs),minY:Math.min(...ys),maxX:Math.max(...xs),maxY:Math.max(...ys)};
+}
+
+function scaleSelection(factor){
+  const sp=particles.filter(p=>p.selected);if(!sp.length)return;
+  const b=getSelBounds();if(!b)return;
+  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+  sp.forEach(p=>{p.tx=cx+(p.tx-cx)*factor;p.ty=cy+(p.ty-cy)*factor;p.ox=p.tx;p.oy=p.ty;p.tsize=Math.max(1,p.tsize*factor);});
+  pushHistory();
+}
+
+function rotateSelection(deg){
+  const sp=particles.filter(p=>p.selected);if(!sp.length)return;
+  const b=getSelBounds();if(!b)return;
+  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+  const rad=deg*Math.PI/180;
+  sp.forEach(p=>{const dx=p.tx-cx,dy=p.ty-cy;p.tx=cx+dx*Math.cos(rad)-dy*Math.sin(rad);p.ty=cy+dx*Math.sin(rad)+dy*Math.cos(rad);p.ox=p.tx;p.oy=p.ty;});
+  pushHistory();
+}
+
+function deleteSelected(){pushHistory();particles=particles.filter(p=>!p.selected);selParticles=[];hideSelCtrl();}
+
+function showSelCtrl(){const el=document.getElementById('sel-ctrl');el.style.display='flex';}
+function hideSelCtrl(){const el=document.getElementById('sel-ctrl');el.style.display='none';}
+
+// ═══════════════════════════════════════════════════════
+//  MIDDLE CLICK COLOR
+// ═══════════════════════════════════════════════════════
+function midClickColorAt(cx,cy){
+  const mode=document.getElementById('mid-click-mode').value;
+  const radius=80;
+  let col;
+  if(mode==='random'){
+    col=[Math.floor(rnd()*256),Math.floor(rnd()*256),Math.floor(rnd()*256)];
+  }else{
+    col=h2rgb(document.getElementById('mid-click-color').value);
+  }
+  particles.forEach(s=>{
+    const dx=s.tx-cx,dy=s.ty-cy;
+    if(dx*dx+dy*dy<radius*radius){
+      s.colorOverride=col;
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  EXPLODE
+// ═══════════════════════════════════════════════════════
+function explodeAt(cx,cy){
+  const r=130,str=20;
+  particles.forEach(s=>{
+    const dx=s.x-cx,dy=s.y-cy;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<r&&dist>.1){
+      const f=Math.pow(1-dist/r,1.2)*str;
+      const nx=dx/dist,ny=dy/dist;
+      s.vx+=nx*f*(.7+rnd()*.6);s.vy+=ny*f*(.7+rnd()*.6);
+      s.tx+=nx*f*7;s.ty+=ny*f*7;
+    }
+  });
+}
+
+function pickColor(p,cx,cy){
+  p.loadPixels();
+  const x=Math.round(cx),y=Math.round(cy);
+  if(x<0||y<0||x>=p.width||y>=p.height)return;
+  const idx=(y*p.width+x)*4;
+  const r=p.pixels[idx],g=p.pixels[idx+1],b=p.pixels[idx+2];
+  eyeColor=[r,g,b];
+  const h=rgb2h(r,g,b);
+  document.getElementById('c0').value=h;
+  document.getElementById('eye-prev').style.background=h;
+}
+
+// ═══════════════════════════════════════════════════════
+//  DRAW SHAPES
+// ═══════════════════════════════════════════════════════
+function drawShape(p,type,px,py,sz,sw,cr,cg,cb,a){
+  p.push();p.translate(px,py);
+  switch(type){
+    case 'dot_xs':p.noStroke();p.fill(cr,cg,cb,a*.7);p.ellipse(0,0,sz*.45,sz*.45);break;
+    case 'dot_sm':p.noStroke();p.fill(cr,cg,cb,a);p.ellipse(0,0,sz*.72,sz*.72);break;
+    case 'dot_md':p.noStroke();p.fill(cr,cg,cb,a);p.ellipse(0,0,sz*.88,sz*.88);break;
+    case 'circle_hollow':p.stroke(cr,cg,cb,a);p.strokeWeight(sw);p.noFill();p.ellipse(0,0,sz,sz);break;
+    case 'square_hollow':p.stroke(cr,cg,cb,a);p.strokeWeight(sw);p.noFill();p.rectMode(p.CENTER);p.rect(0,0,sz,sz,1);break;
+    case 'square_solid':p.noStroke();p.fill(cr,cg,cb,a);p.rectMode(p.CENTER);p.rect(0,0,sz,sz,1);break;
+    case 'circle_solid':p.noStroke();p.fill(cr,cg,cb,a);p.ellipse(0,0,sz,sz);break;
+    case 'big_circle':p.noStroke();p.fill(cr,cg,cb,a);p.ellipse(0,0,sz*1.15,sz*1.15);break;
+    case 'big_block':p.noStroke();p.fill(cr,cg,cb,a);p.rectMode(p.CENTER);p.rect(0,0,sz*1.15,sz*1.15,1.5);break;
+    case 'ring_sq':p.stroke(cr,cg,cb,a);p.strokeWeight(sw);p.noFill();p.ellipse(0,0,sz,sz);p.rectMode(p.CENTER);p.rect(0,0,sz*.42,sz*.42,.5);break;
+    case 'diamond':{const d2=sz*.5;p.noStroke();p.fill(cr,cg,cb,a);p.quad(0,-d2,d2,0,0,d2,-d2,0);break;}
+    case 'sq_circle_hole':p.noStroke();p.fill(cr,cg,cb,a);p.rectMode(p.CENTER);p.rect(0,0,sz,sz,1);{const hr=sz*.3;p.erase();p.ellipse(0,0,hr*2,hr*2);p.noErase();}break;
+    case 'cross':{const ar=sz*.48;p.stroke(cr,cg,cb,a*.9);p.strokeWeight(sw*.9);p.line(-ar,0,ar,0);p.line(0,-ar,0,ar);break;}
+    case 'rect_wide':p.noStroke();p.fill(cr,cg,cb,a);p.rectMode(p.CENTER);p.rect(0,0,sz*1.7,sz*.55,1.5);break;
+    case 'rect_tall':p.noStroke();p.fill(cr,cg,cb,a);p.rectMode(p.CENTER);p.rect(0,0,sz*.5,sz*1.7,1.5);break;
+    case 'heart':{
+      p.noStroke();p.fill(cr,cg,cb,a);
+      const s2=sz*.5;
+      p.beginShape();
+      for(let t=0;t<Math.PI*2;t+=.1){
+        const hx=s2*16*Math.pow(Math.sin(t),3)/16;
+        const hy=-s2*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16;
+        p.vertex(hx,hy);
+      }
+      p.endShape(p.CLOSE);break;
+    }
+    case 'star':{
+      p.noStroke();p.fill(cr,cg,cb,a);
+      const r2=sz*.5,r3=sz*.22;
+      p.beginShape();
+      for(let i=0;i<10;i++){
+        const ang=i*Math.PI/5-Math.PI/2;
+        const r4=i%2===0?r2:r3;
+        p.vertex(Math.cos(ang)*r4,Math.sin(ang)*r4);
+      }
+      p.endShape(p.CLOSE);break;
+    }
+    default:p.noStroke();p.fill(cr,cg,cb,a);p.ellipse(0,0,sz,sz);
+  }
+  p.pop();
+}
+
+// ═══════════════════════════════════════════════════════
+//  CANVAS RATIO
+// ═══════════════════════════════════════════════════════
+function applyCanvasRatio(){
+  if(!myp5)return;
+  const ratio=document.getElementById('canvas-ratio').value;
+  const wrap=document.getElementById('canvas-wrap');
+  const aw=wrap.offsetWidth,ah=wrap.offsetHeight;
+  const [rw,rh]=ratio.split(':').map(Number);
+  let cw,ch;
+  if(rw/rh>aw/ah){cw=aw;ch=Math.round(aw*rh/rw);}
+  else{ch=ah;cw=Math.round(ah*rw/rh);}
+  cw=Math.min(cw,aw);ch=Math.min(ch,ah);
+  myp5.resizeCanvas(cw,ch);
+  fontCache={};
+  if(appMode==='text')buildText(myp5);
+  else if(appMode==='img'&&loadedImg)buildImageParticles(myp5);
+  updateSelOverlay();
+}
+
+// ═══════════════════════════════════════════════════════
+//  GIF RECORDING
+// ═══════════════════════════════════════════════════════
+function toggleGIF(){
+  if(!isRecording){
+    isRecording=true;
+    gifFrames=[];
+    document.getElementById('gif-overlay').style.display='block';
+    document.getElementById('gif-btn').textContent='⏹ 停止 GIF';
+    gifInterval=setInterval(captureGIFFrame,80);
+  }else{
+    isRecording=false;
+    clearInterval(gifInterval);
+    document.getElementById('gif-overlay').style.display='none';
+    document.getElementById('gif-btn').textContent='⏺ GIF';
+    exportGIF();
+  }
+}
+
+function captureGIFFrame(){
+  if(!myp5)return;
+  const c=myp5.canvas;
+  const fc=document.createElement('canvas');
+  fc.width=c.width;fc.height=c.height;
+  fc.getContext('2d').drawImage(c,0,0);
+  gifFrames.push(fc.toDataURL('image/png'));
+  if(gifFrames.length>150){clearInterval(gifInterval);isRecording=false;document.getElementById('gif-overlay').style.display='none';document.getElementById('gif-btn').textContent='⏺ GIF';exportGIF();}
+}
+
+function exportGIF(){
+  const prog=document.getElementById('gif-progress');
+  prog.style.display='block';
+  prog.textContent=`準備輸出 ${gifFrames.length} 幀… (轉為下載PNG序列)`;
+  // Since full GIF encoding in-browser requires heavy library, export as zip of PNGs or APNG approach
+  // Instead: download as multiple PNGs in a simple loop
+  setTimeout(()=>{
+    gifFrames.forEach((dataUrl,i)=>{
+      if(i%3!==0)return; // export every 3rd frame to keep it manageable
+      const a=document.createElement('a');
+      a.download=`organic-frame-${String(i).padStart(3,'0')}.png`;
+      a.href=dataUrl;
+      a.click();
+    });
+    prog.style.display='none';
+    gifFrames=[];
+  },200);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SAVE
+// ═══════════════════════════════════════════════════════
+function showSaveModal(){document.getElementById('save-modal').classList.add('show');}
+function closeSaveModal(){document.getElementById('save-modal').classList.remove('show');}
+function setFmt(f){saveFmt=f;document.getElementById('fmt-png').className='s-btn'+(f==='png'?' on':'');document.getElementById('fmt-svg').className='s-btn'+(f==='svg'?' on':'');}
+function setBg(b){saveBg=b;document.getElementById('bg-white').className='s-btn'+(b==='white'?' on':'');document.getElementById('bg-trans').className='s-btn'+(b==='transparent'?' on':'');}
+
+function doSave(){
+  const dpi=parseInt(document.getElementById('dpi-sel').value);
+  if(saveFmt==='svg')saveSVG();else savePNG(dpi);
+  closeSaveModal();
+}
+
+function savePNG(dpi){
+  const scale=dpi/96;
+  const W=myp5.width,H=myp5.height;
+  const oc=document.createElement('canvas');oc.width=Math.round(W*scale);oc.height=Math.round(H*scale);
+  const ctx=oc.getContext('2d');
+  if(saveBg==='white'){ctx.fillStyle='#f5f4f0';ctx.fillRect(0,0,oc.width,oc.height);}
+  ctx.scale(scale,scale);
+  if(saveBg==='transparent'){
+    const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
+    const tc=tmp.getContext('2d');tc.drawImage(myp5.canvas,0,0);
+    const id=tc.getImageData(0,0,W,H);const bg=[245,244,240];
+    for(let i=0;i<id.data.length;i+=4){if(Math.abs(id.data[i]-bg[0])<18&&Math.abs(id.data[i+1]-bg[1])<18&&Math.abs(id.data[i+2]-bg[2])<18)id.data[i+3]=0;}
+    tc.putImageData(id,0,0);ctx.drawImage(tmp,0,0);
+  }else ctx.drawImage(myp5.canvas,0,0);
+  const a=document.createElement('a');a.download='organic-'+dpi+'dpi.png';a.href=oc.toDataURL('image/png');a.click();
+}
+
+function saveSVG(){
+  const W=myp5.width,H=myp5.height;
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  if(saveBg==='white')svg+=`<rect width="${W}" height="${H}" fill="#f5f4f0"/>`;
+  particles.forEach((s,idx)=>{
+    let [cr,cg,cb]=s.colorOverride||getPC(s.relX,s.relY,idx,particles.length);
+    const a=(s.alpha/255).toFixed(2);
+    const fill=`rgba(${cr},${cg},${cb},${a})`;
+    const sz=s.size,x=s.tx,y=s.ty;
+    switch(s.type){
+      case 'circle_solid':case 'big_circle':case 'dot_sm':case 'dot_xs':case 'dot_md':
+        svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(sz/2).toFixed(1)}" fill="${fill}"/>`;break;
+      case 'square_solid':case 'big_block':
+        svg+=`<rect x="${(x-sz/2).toFixed(1)}" y="${(y-sz/2).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}" rx="1" fill="${fill}"/>`;break;
+      case 'diamond':{const d2=sz/2;svg+=`<polygon points="${x},${y-d2} ${x+d2},${y} ${x},${y+d2} ${x-d2},${y}" fill="${fill}"/>`;break;}
+      default:svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(sz/2).toFixed(1)}" fill="${fill}"/>`;
+    }
+  });
+  svg+='</svg>';
+  const blob=new Blob([svg],{type:'image/svg+xml'});
+  const a=document.createElement('a');a.download='organic.svg';a.href=URL.createObjectURL(blob);a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MODE & TOOL
+// ═══════════════════════════════════════════════════════
+function setMode(m){
+  appMode=m;
+  ['text','draw','img'].forEach(id=>document.getElementById('btn-'+id).className='mode-btn'+(m===id?' on':''));
+  // Hide selection when switching mode
+  selBox.active=false;selParticles=[];particles.forEach(p=>p.selected=false);
+  updateSelOverlay();hideSelCtrl();
+  if(m==='text'){fontCache={};if(myp5)buildText(myp5);}
+  if(m==='img'&&loadedImg&&myp5)buildImageParticles(myp5);
+}
+
+function setTool(t){
+  tool=t;
+  ['brush','eraser','select','interact'].forEach(id=>{const el=document.getElementById('tool-'+id);if(el)el.className='tb-btn'+(t===id?' on':'');});
+  document.getElementById('tool-eye').className='tb-btn'+(t==='eyedrop'?' on':'');
+  if(t!=='select'){selBox.active=false;particles.forEach(p=>p.selected=false);updateSelOverlay();hideSelCtrl();}
+  const curs={eyedrop:'crosshair',eraser:'none',select:'crosshair',interact:'grab',brush:'crosshair'}[t]||'default';
+  if(myp5)myp5.canvas.style.cursor=curs;
+}
+
+// ═══════════════════════════════════════════════════════
+//  FONT SETUP
+// ═══════════════════════════════════════════════════════
+function populateSysFonts(){
+  const sel=document.getElementById('gfsel');
+  sel.innerHTML='<option value="">— 字體 —</option>';
+  SYS.forEach(f=>{const o=document.createElement('option');o.value='sys:'+f;o.textContent=f;sel.appendChild(o);});
+}
+
+function loadGF(){
+  const name=document.getElementById('gfinp').value.trim();if(!name||loadedGFonts.includes(name))return;
+  const link=document.createElement('link');link.rel='stylesheet';
+  link.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(name).replace(/%20/g,'+')+'&display=swap';
+  document.head.appendChild(link);loadedGFonts.push(name);
+  const o=document.createElement('option');o.value='gf:'+name;o.textContent=name;
+  document.getElementById('gfsel').appendChild(o);document.getElementById('gfsel').value='gf:'+name;
+  const b=document.createElement('span');b.style.cssText='font-size:9px;padding:2px 5px;border-radius:4px;background:var(--bg3);color:var(--fg3)';b.textContent=name;
+  document.getElementById('gfbadges').appendChild(b);
+  document.getElementById('gfinp').value='';
+  fontCache={};setTimeout(()=>{if(myp5&&appMode==='text')buildText(myp5);},900);
+}
+
+// ═══════════════════════════════════════════════════════
+//  P5 SETUP
+// ═══════════════════════════════════════════════════════
+new p5(function(p){
+  myp5=p;
+
+  p.setup=function(){
+    const wrap=document.getElementById('canvas-wrap');
+    const aw=wrap.offsetWidth,ah=wrap.offsetHeight;
+    const cw=aw,ch=Math.round(aw*9/16);
+    const cv=p.createCanvas(Math.min(cw,aw),Math.min(ch,ah));
+    cv.parent('canvas-wrap');
+    cv.id('main-canvas');
+
+    // sel overlay
+    const ov=document.createElement('canvas');ov.id='sel-overlay';
+    document.getElementById('canvas-wrap').appendChild(ov);
+    ov.style.cssText='position:absolute;top:0;left:0;pointer-events:none;z-index:2';
+
+    populateSysFonts();
+    buildShapeToggles();
+    setTimeout(()=>buildText(p),80);
+
+    // ── MOUSE EVENTS ──
+    p.canvas.addEventListener('mousedown',e=>{
+      e.preventDefault();
+      const pos=getCP(e,p);mCX=pos.x;mCY=pos.y;
+
+      if(e.button===1){e.preventDefault();midClickColorAt(pos.x,pos.y);return;}
+      if(e.button===2){explodeAt(pos.x,pos.y);return;}
+
+      isDown=true;
+
+      if(tool==='eyedrop'){pickColor(p,pos.x,pos.y);return;}
+      if(tool==='brush'){addBrushParticles(p,pos.x,pos.y);return;}
+      if(tool==='eraser'){eraseAt(pos.x,pos.y);return;}
+
+      if(tool==='select'){
+        // Check if clicking inside existing selection for drag
+        const sp=particles.filter(pp=>pp.selected);
+        if(sp.length){
+          const b=getSelBounds();
+          if(b&&pos.x>=b.minX-12&&pos.x<=b.maxX+12&&pos.y>=b.minY-12&&pos.y<=b.maxY+12){
+            selDrag={active:true,ox:pos.x,oy:pos.y};
+            return;
+          }
+        }
+        // New selection
+        particles.forEach(pp=>pp.selected=false);
+        selParticles=[];
+        hideSelCtrl();
+        selBox={active:true,sx:pos.x,sy:pos.y,ex:pos.x,ey:pos.y};
+        updateSelOverlay();
+      }
+    });
+
+    p.canvas.addEventListener('mousemove',e=>{
+      const pos=getCP(e,p);mCX=pos.x;mCY=pos.y;
+      if(!isDown)return;
+      if(tool==='brush')addBrushParticles(p,pos.x,pos.y);
+      else if(tool==='eraser')eraseAt(pos.x,pos.y);
+      else if(tool==='eyedrop')pickColor(p,pos.x,pos.y);
+      else if(tool==='select'){
+        if(selDrag.active){
+          const dx=pos.x-selDrag.ox,dy=pos.y-selDrag.oy;
+          particles.filter(pp=>pp.selected).forEach(pp=>{pp.tx+=dx;pp.ty+=dy;pp.ox=pp.tx;pp.oy=pp.ty;pp.relX=pp.tx;pp.relY=pp.ty;});
+          selDrag.ox=pos.x;selDrag.oy=pos.y;
+        }else if(selBox.active){
+          selBox.ex=pos.x;selBox.ey=pos.y;updateSelOverlay();
+        }
+      }
+    });
+
+    p.canvas.addEventListener('mouseup',e=>{
+      if(e.button===2||e.button===1)return;
+      isDown=false;
+      if(tool==='select'&&selBox.active){
+        const x1=Math.min(selBox.sx,selBox.ex),x2=Math.max(selBox.sx,selBox.ex);
+        const y1=Math.min(selBox.sy,selBox.ey),y2=Math.max(selBox.sy,selBox.ey);
+        if(x2-x1>4&&y2-y1>4){
+          particles.forEach(pp=>{pp.selected=pp.tx>=x1&&pp.tx<=x2&&pp.ty>=y1&&pp.ty<=y2;});
+          selParticles=particles.filter(pp=>pp.selected);
+          if(selParticles.length)showSelCtrl();
+        }
+        selBox.active=false;updateSelOverlay();
+      }
+      selDrag.active=false;
+      if(tool==='brush'||tool==='eraser')pushHistory();
+    });
+
+    p.canvas.addEventListener('mouseleave',()=>{isDown=false;});
+    p.canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    p.canvas.addEventListener('auxclick',e=>{if(e.button===1){e.preventDefault();}});
+
+    document.addEventListener('wheel',e=>{
+      if(tool==='select'&&selParticles.length){e.preventDefault();scaleSelection(e.deltaY<0?1.06:.94);}
+    },{passive:false});
+  };
+
+  p.draw=function(){
+    p.background(245,244,240);
+    fr++;
+    const fxSel=document.getElementById('fxsel').value;
+    const fxAmt=parseInt(document.getElementById('fxamt').value)/100;
+    const fxColRGB=h2rgb(document.getElementById('fxcol').value);
+    const anim=document.getElementById('tanim').value;
+    const pullR=90;
+    const canDrag=tool==='interact';
+
+    if(fxSel==='blur')p.drawingContext.filter=`blur(${Math.round(fxAmt*6)}px)`;
+    else p.drawingContext.filter='none';
+
+    for(let idx=0;idx<particles.length;idx++){
+      const s=particles[idx];
+      const dx=mCX-s.x,dy=mCY-s.y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      const pulling=canDrag&&isDown&&dist<pullR;
+
+      if(pulling){
+        const str=Math.pow(1-dist/pullR,1.5)*.22;
+        s.vx+=(dx)*str;s.vy+=(dy)*str;
+        s.vx*=.78;s.vy*=.78;
+        s.x+=s.vx;s.y+=s.vy;
+        s.tx=lp(s.tx,s.x+s.vx*2,.1);s.ty=lp(s.ty,s.y+s.vy*2,.1);
+      }else{
+        s.vx*=.88;s.vy*=.88;
+        s.tx=lp(s.tx,s.ox,.025);s.ty=lp(s.ty,s.oy,.025);
+        s.x=lp(s.x,s.tx,s.speed+Math.abs(s.vx+s.vy)*.01);
+        s.y=lp(s.y,s.ty,s.speed+Math.abs(s.vx+s.vy)*.01);
+      }
+      s.size=lp(s.size,s.tsize,s.speed);
+      s.alpha=lp(s.alpha,s.talpha,s.speed*.6);
+
+      const t=fr*.016+s.phaseOff;
+      let wx=0,wy=0,ws=1;
+      if(!pulling){
+        if(anim==='breathe'){wx=Math.sin(t)*.7;wy=Math.cos(t*.75)*.6;ws=1+Math.sin(t*1.1)*.055;}
+        else if(anim==='wave'){wy=Math.sin(fr*.02+s.relX*.012)*1.8;wx=Math.cos(fr*.014+s.relY*.01)*.8;}
+        else if(anim==='pulse'){ws=1+Math.sin(fr*.038+s.phaseOff*2)*.14;}
+        else{wx=Math.sin(fr*.009+s.phaseOff);wy=Math.cos(fr*.011+s.phaseOff*1.3);ws=1+Math.sin(fr*.02+s.phaseOff)*.04;}
+      }else ws=1.3;
+
+      const px=s.x+wx,py=s.y+wy,sz=s.size*ws,sw2=Math.max(.8,sz*.13);
+      let [cr,cg,cb]=s.colorOverride||getPC(s.relX,s.relY,idx,particles.length);
+      const a=Math.min(255,s.alpha);
+      if(s.selected){cr=Math.round(cr*.6+100);cg=Math.round(cg*.6+100);}
+
+      const [fxr,fxg,fxb]=fxColRGB;
+      if(fxSel==='glow'){
+        const ctx=p.drawingContext;ctx.save();
+        ctx.shadowColor=`rgba(${fxr},${fxg},${fxb},${.55+fxAmt*.4})`;ctx.shadowBlur=sz*(1.6+fxAmt*4);
+        drawShape(p,s.type,px,py,sz,sw2,cr,cg,cb,a);ctx.restore();
+      }else if(fxSel==='shadow'){
+        const ctx=p.drawingContext,sd=Math.round(fxAmt*18);
+        ctx.save();ctx.shadowColor=`rgba(${fxr},${fxg},${fxb},0.55)`;ctx.shadowOffsetX=sd;ctx.shadowOffsetY=sd;ctx.shadowBlur=0;
+        drawShape(p,s.type,px,py,sz,sw2,cr,cg,cb,a);ctx.restore();
+      }else if(fxSel==='outline'){
+        p.push();p.translate(px,py);p.stroke(fxr,fxg,fxb,a*.8);p.strokeWeight(sz*.1+fxAmt*2.5);p.noFill();p.ellipse(0,0,sz+fxAmt*6,sz+fxAmt*6);p.pop();
+        drawShape(p,s.type,px,py,sz,sw2,cr,cg,cb,a);
+      }else drawShape(p,s.type,px,py,sz,sw2,cr,cg,cb,a);
+    }
+
+    p.drawingContext.filter='none';
+
+    // Eraser ring
+    if(tool==='eraser'){
+      const er=parseInt(document.getElementById('erasersz').value);
+      p.push();p.noFill();p.stroke(180,80,80,140);p.strokeWeight(.8);p.ellipse(mCX,mCY,er*2,er*2);p.pop();
+    }
+    // Interact ring
+    if(canDrag&&isDown){
+      p.push();p.noFill();p.stroke(120,120,120,45);p.strokeWeight(.5);p.ellipse(mCX,mCY,pullR*2,pullR*2);p.pop();
+    }
+  };
+
+  p.windowResized=function(){
+    applyCanvasRatio();
+  };
+});
+
+// ═══════════════════════════════════════════════════════
+//  EVENT LISTENERS
+// ═══════════════════════════════════════════════════════
+['txt','tdir','tcase','tden','gfsel'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.addEventListener('change',()=>{fontCache={};if(myp5&&appMode==='text')buildText(myp5);});
+});
+document.getElementById('txt').addEventListener('input',()=>{fontCache={};if(myp5&&appMode==='text')buildText(myp5);});
+
+[['ptsz','ptsz-v'],['ptden','ptden-v'],['ptspace','ptspace-v']].forEach(([id,vid])=>{
+  document.getElementById(id).addEventListener('input',()=>{
+    document.getElementById(vid).textContent=document.getElementById(id).value;
+    fontCache={};if(myp5&&appMode==='text')buildText(myp5);
+  });
+});
+
+[['brsz','brsz-v'],['brdn','brdn-v'],['drpsz','drpsz-v'],['erasersz','erasersz-v']].forEach(([id,vid])=>{
+  document.getElementById(id).addEventListener('input',()=>{document.getElementById(vid).textContent=document.getElementById(id).value;});
+});
+
+['fxamt','hue','sat','bri'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>{document.getElementById(id+'-v').textContent=document.getElementById(id).value;});
+});
+
+[['img-count','img-count-v'],['img-sz','img-sz-v']].forEach(([id,vid])=>{
+  document.getElementById(id).addEventListener('input',()=>{
+    document.getElementById(vid).textContent=document.getElementById(id).value;
+    if(myp5&&appMode==='img'&&loadedImg)buildImageParticles(myp5);
+  });
+});
+
+document.getElementById('img-style').addEventListener('change',()=>{
+  if(myp5&&appMode==='img'&&loadedImg)buildImageParticles(myp5);
+});
+
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redo();}
+  if(e.key==='Delete'&&selParticles.length){deleteSelected();}
+  if(e.key==='Escape'){
+    selBox.active=false;selParticles=[];particles.forEach(p=>p.selected=false);
+    updateSelOverlay();hideSelCtrl();
+  }
+});
+</script>
+</body>
+</html>
